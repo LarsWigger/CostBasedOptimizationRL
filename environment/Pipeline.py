@@ -3,8 +3,13 @@ import random
 from typing import Optional
 
 class ColumnName(Enum):
-    CT = 0
-    PPK = 1
+    CT = (0, "CheeseType")
+    PPK = (1, "PricePerKilo")
+
+    def __init__(self, num, label):
+        self.num = num
+        self.label = label
+    
 
 class ErrorClass(Enum):
     MVI = 0
@@ -12,7 +17,7 @@ class ErrorClass(Enum):
 
 class Algorithm(Enum):
     MVI_MEAN: 0
-    MVI_MEADIAN: 1
+    MVI_MEDIAN: 1
     MVI_MODE: 2
     MVI_ZERO: 3
     MVI_UNKNOWN: 4
@@ -65,7 +70,7 @@ class Step():
 
 class Pipeline():
     def __init__(self, steps: Optional[list[Step]]):
-        self.steps = steps if steps is not None else random.shuffle([
+        self.steps: list[Step] = steps if steps is not None else random.shuffle([
             Step(ColumnName.CT, ErrorClass.MVI),
             Step(ColumnName.CT, ErrorClass.OH),
             Step(ColumnName.PPK, ErrorClass.MVI),
