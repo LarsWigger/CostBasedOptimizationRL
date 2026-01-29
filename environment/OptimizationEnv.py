@@ -1,37 +1,34 @@
 from typing import Optional
 import numpy as np
 import gymnasium as gym
+from Pipeline import ColumnName, ErrorClass, Algorithm, Step, Pipeline
 
 class OptimizationEnv(gym.Env):
-    def __init__(self, size: int = 5):
-        # The size of the square grid (5x5 by default)
-        self.size = size
+    def __init__(self):
 
-        # Initialize positions - will be set randomly in reset()
-        # Using -1,-1 as "uninitialized" state
-        self._agent_location = np.array([-1, -1], dtype=np.int32)
-        self._target_location = np.array([-1, -1], dtype=np.int32)
+        # initialize pipeline - will be set randomly in reset()
+        self._pipeline = Pipeline()
 
         # Define what the agent can observe
-        # Dict space gives us structured, human-readable observations
-        self.observation_space = gym.spaces.Dict(
-            {
-                "agent": gym.spaces.Box(0, size - 1, shape=(2,), dtype=int),   # [x, y] coordinates
-                "target": gym.spaces.Box(0, size - 1, shape=(2,), dtype=int),  # [x, y] coordinates
-            }
+        num_steps = 4
+        pipeline_step = gym.spaces.Dict(
+            { 
+                "column": gym.spaces.Discrete(len(ColumnName)),
+                "errorClass": gym.spaces.Discrete(len(ErrorClass)),
+                "algorithm": gym.spaces.Discrete(len(Algorithm))
+             }
+        )
+        self.observation_space = gym.spaces.Tuple(
+            [pipeline_step] *len(self._pipeline.steps)
         )
 
         # Define what actions are available (4 directions)
-        self.action_space = gym.spaces.Discrete(4)
-
-        # Map action numbers to actual movements on the grid
-        # This makes the code more readable than using raw numbers
-        self._action_to_direction = {
-            0: np.array([0, 1]),   # Move right (column + 1)
-            1: np.array([-1, 0]),  # Move up (row - 1)
-            2: np.array([0, -1]),  # Move left (column - 1)
-            3: np.array([1, 0]),   # Move down (row + 1)
-        }
+        self.action_space = gym.spaces.OneOf((
+            # adjust algorithm implementation
+            pipeline_step,
+            # exchange steps
+            gym.spaces.Tuple(gym.spaces.Discrete(num_steps), gym.spaces.Discrete(num_steps - 1))
+        ))
 
     def _get_obs(self):
         """Convert internal state to observation format.
@@ -66,15 +63,8 @@ class OptimizationEnv(gym.Env):
         # IMPORTANT: Must call this first to seed the random number generator
         super().reset(seed=seed)
 
-        # Randomly place the agent anywhere on the grid
-        self._agent_location = self.np_random.integers(0, self.size, size=2, dtype=int)
-
-        # Randomly place target, ensuring it's different from agent position
-        self._target_location = self._agent_location
-        while np.array_equal(self._target_location, self._agent_location):
-            self._target_location = self.np_random.integers(
-                0, self.size, size=2, dtype=int
-            )
+        # Reset state
+        self._pipeline() = Pipeline()
 
         observation = self._get_obs()
         info = self._get_info()
