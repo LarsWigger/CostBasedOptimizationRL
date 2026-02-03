@@ -1,13 +1,16 @@
-from typing import Optional
-import numpy as np
+from typing import Optional, TypedDict
 import gymnasium as gym
-from Pipeline import ColumnName, ErrorClass, Algorithm, Step, Pipeline
+from gymnasium.utils.env_checker import check_env
+from Pipeline import ColumnName, ErrorClass, Algorithm, Pipeline
+from Dataset import DatasetSample
+
+class AlgorithmChange(TypedDict):
+    column: int
+    errorClass: int
+    algorithm: int
 
 class OptimizationEnv(gym.Env):
     def __init__(self):
-
-        # initialize pipeline - will be set randomly in reset()
-        self._pipeline = Pipeline()
 
         # Define what the agent can observe
         num_steps = 4
@@ -19,7 +22,7 @@ class OptimizationEnv(gym.Env):
              }
         )
         self.observation_space = gym.spaces.Tuple(
-            [pipeline_step] *len(self._pipeline.steps)
+            [pipeline_step] * num_steps
         )
 
         # Define what actions are available (4 directions)
@@ -27,28 +30,20 @@ class OptimizationEnv(gym.Env):
             # adjust algorithm implementation
             pipeline_step,
             # exchange steps
-            gym.spaces.Tuple(gym.spaces.Discrete(num_steps), gym.spaces.Discrete(num_steps - 1))
+            gym.spaces.Tuple([gym.spaces.Discrete(num_steps), gym.spaces.Discrete(num_steps - 1)])
         ))
 
     def _get_obs(self):
         """Convert internal state to observation format.
 
-        Returns:
-            dict: Observation with agent and target positions
         """
-        return {"agent": self._agent_location, "target": self._target_location}
+        return self._pipeline.observation()
     
     def _get_info(self):
         """Compute auxiliary information for debugging.
 
-        Returns:
-            dict: Info with distance between agent and target
         """
-        return {
-            "distance": np.linalg.norm(
-                self._agent_location - self._target_location, ord=1
-            )
-        }
+        return { "pipeline": self._pipeline.info() }
     
     def reset(self, seed: Optional[int] = None, options: Optional[dict] = None):
         """Start a new episode.
@@ -62,45 +57,59 @@ class OptimizationEnv(gym.Env):
         """
         # IMPORTANT: Must call this first to seed the random number generator
         super().reset(seed=seed)
-
         # Reset state
-        self._pipeline() = Pipeline()
+        self._pipeline = Pipeline(None, np_random=self.np_random)
+        self._dataset = DatasetSample(7, np_random=self.np_random)
 
         observation = self._get_obs()
         info = self._get_info()
-
         return observation, info
     
-    def step(self, action):
+    def step(self, action: tuple[int, AlgorithmChange | tuple[int, int]]):
         """Execute one timestep within the environment.
-
-        Args:
-            action: The action to take (0-3 for directions)
 
         Returns:
             tuple: (observation, reward, terminated, truncated, info)
         """
         # Map the discrete action (0-3) to a movement direction
-        direction = self._action_to_direction[action]
-
-        # Update agent position, ensuring it stays within grid bounds
-        # np.clip prevents the agent from walking off the edge
-        self._agent_location = np.clip(
-            self._agent_location + direction, 0, self.size - 1
-        )
-
-        # Check if agent reached the target
-        terminated = np.array_equal(self._agent_location, self._target_location)
-
+        if isinstance(action[1], tuple):
+            if action[1][0] != action[1][1]:
+                self._pipeline.exchange_steps(action[1][0], action[1][1])
+                terminated = False
+            else:
+                terminated = True
+        else:
+            self._pipeline.modify_algorithm(ColumnName.from_code(action[1]["column"]), ErrorClass(action[1]["errorClass"]), Algorithm(action[1]["algorithm"]))
+            terminated = False
         # We don't use truncation in this simple environment
         # (could add a step limit here if desired)
         truncated = False
 
         # Simple reward structure: +1 for reaching target, 0 otherwise
-        # Alternative: could give small negative rewards for each step to encourage efficiency
-        reward = 1 if terminated else 0
+        if not terminated:
+            try:
+                reward = self._dataset.execute_pipeline(self._pipeline).error_score()
+            except KeyError:
+                # invalid algorithm
+                reward = -1000000
+                terminated = True
+        else:
+            reward = -1000000
 
         observation = self._get_obs()
         info = self._get_info()
 
         return observation, reward, terminated, truncated, info
+
+gym.register(
+    id="gymnasium_env/OptimizationEnv-v0",
+    entry_point=OptimizationEnv,
+    max_episode_steps=300,  # Prevent infinite episodes
+)
+
+env = gym.make("gymnasium_env/OptimizationEnv-v0")
+try:
+    check_env(env)
+    print("Environment passes all checks!")
+except Exception as e:
+    print(f"Environment has issues: {e}")

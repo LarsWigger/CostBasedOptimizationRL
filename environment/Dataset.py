@@ -1,6 +1,7 @@
 import pandas as pd
 from Pipeline import Pipeline, Algorithm
 from typing import Callable
+from numpy.random import Generator
 
 def _load_dataset(path: str):
         df = pd.read_csv(path, index_col=0)
@@ -20,22 +21,18 @@ _ALGORITHMS: dict[Algorithm,Callable[[pd.DataFrame, str],pd.DataFrame]] = {
 
 class DatasetSample():
 
-    def __init__(self, sample_size: int):
-        self.dataset_with_errors = dataset_with_errors.sample(n=sample_size).sort_index()
-        self.dataset_ground_truth = dataset_ground_truth[dataset_ground_truth.index.isin(self.dataset_with_errors.index)]
+    def __init__(self, sample_size: int | None = None, df: None | tuple[pd.DataFrame, pd.DataFrame] = None, np_random: Generator | None = None):
+        self.dataset_with_errors = df[0] if df is not None else dataset_with_errors.sample(n=sample_size, random_state=np_random).sort_index()
+        self.dataset_ground_truth = df[0] if df is not None else dataset_ground_truth[dataset_ground_truth.index.isin(self.dataset_with_errors.index)]
 
     def _mismatch_count(self, column_name: str):
         return (self.dataset_with_errors[column_name].fillna("") != self.dataset_ground_truth[column_name]).sum()
     
-    def execute_pipeline(self, pipeline: Pipeline):
+    def execute_pipeline(self, pipeline: Pipeline) -> "DatasetSample":
         new_df = self.dataset_with_errors
         for step in pipeline.steps:
             new_df = _ALGORITHMS[step.algorithm](new_df, step.column_name.label)
-        return new_df
-              
+        return DatasetSample(df=(new_df, self.dataset_ground_truth))
     
-sample = DatasetSample(6)
-
-print(sample.dataset_with_errors.head(10))
-print(sample.dataset_ground_truth.head(10))
-print(sample.error_count())
+    def error_score(self) -> int:
+         return self._mismatch_count("CheeseType") + self._mismatch_count("PricePerKilo")
