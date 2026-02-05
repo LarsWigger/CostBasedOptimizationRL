@@ -13,11 +13,11 @@ dataset_with_errors = _load_dataset("environment/dataset_with_errors.csv")
 dataset_ground_truth = _load_dataset("environment/dataset_ground_truth.csv")
 
 _ALGORITHMS: dict[Algorithm,Callable[[pd.DataFrame, str],pd.DataFrame]] = {
-         Algorithm.MVI_ZERO: lambda df, column_name: df.assign(column_name=df[column_name].fillna(0)),
-         Algorithm.MVI_MEAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mean())),
-         Algorithm.MVI_MEDIAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].median())),
-         Algorithm.MVI_MODE: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mode())),
-         Algorithm.MVI_UNKNOWN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna("Unknown")),
+         Algorithm.MVI_ZERO: lambda df, column_name: df.assign(**{column_name: df[column_name].fillna(0)}),
+         Algorithm.MVI_MEAN: lambda df, column_name:  df.assign(**{column_name: df[column_name].fillna(df[column_name].mean())}),
+         Algorithm.MVI_MEDIAN: lambda df, column_name:  df.assign(**{column_name: df[column_name].fillna(df[column_name].median())}),
+         Algorithm.MVI_MODE: lambda df, column_name:  df.assign(**{column_name: df[column_name].fillna(df[column_name].mode())}),
+         Algorithm.MVI_UNKNOWN: lambda df, column_name:  df.assign(**{column_name: df[column_name].fillna("Unknown")}),
          Algorithm.MVI_DELETE : lambda df, column_name: df,
          Algorithm.OH_DELETE : lambda df, column_name: df,
          Algorithm.OH_MEAN : lambda df, column_name: df,
