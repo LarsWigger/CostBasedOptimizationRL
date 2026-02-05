@@ -1,7 +1,7 @@
 from typing import Optional, TypedDict
 import gymnasium as gym
 from gymnasium.utils.env_checker import check_env
-from Pipeline import ColumnName, ErrorClass, Algorithm, Pipeline
+from Pipeline import ColumnName, ErrorClass, Algorithm, Pipeline, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
 from Dataset import DatasetSample
 
 class AlgorithmChange(TypedDict):
@@ -79,20 +79,21 @@ class OptimizationEnv(gym.Env):
             else:
                 terminated = True
         else:
-            self._pipeline.modify_algorithm(ColumnName.from_code(action[1]["column"]), ErrorClass(action[1]["errorClass"]), Algorithm(action[1]["algorithm"]))
-            terminated = False
+            column_name = ColumnName.from_code(action[1]["column"])
+            error_class = ErrorClass(action[1]["errorClass"])
+            algorithm = Algorithm(action[1]["algorithm"])
+            if algorithm in VALID_ALGORITHMS_BY_COLUMN_AND_ERROR[column_name][error_class]:
+                self._pipeline.modify_algorithm(column_name, error_class, algorithm)
+                terminated = False
+            else:
+                terminated = True
         # We don't use truncation in this simple environment
         # (could add a step limit here if desired)
         truncated = False
 
         # Simple reward structure: +1 for reaching target, 0 otherwise
         if not terminated:
-            try:
-                reward = self._dataset.execute_pipeline(self._pipeline).error_score()
-            except KeyError:
-                # invalid algorithm
-                reward = -1000000
-                terminated = True
+            reward = self._dataset.execute_pipeline(self._pipeline).error_score()
         else:
             reward = -1000000
 

@@ -1,5 +1,5 @@
 import pandas as pd
-from Pipeline import Pipeline, Algorithm
+from Pipeline import Pipeline, Algorithm, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
 from typing import Callable
 from numpy.random import Generator
 
@@ -14,9 +14,15 @@ dataset_ground_truth = _load_dataset("environment/dataset_ground_truth.csv")
 
 _ALGORITHMS: dict[Algorithm,Callable[[pd.DataFrame, str],pd.DataFrame]] = {
          Algorithm.MVI_ZERO: lambda df, column_name: df.assign(column_name=df[column_name].fillna(0)),
-         Algorithm.MVI_MEAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mode())),
-         Algorithm.MVI_MEDIAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mode())),
+         Algorithm.MVI_MEAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mean())),
+         Algorithm.MVI_MEDIAN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].median())),
          Algorithm.MVI_MODE: lambda df, column_name:  df.assign(column_name=df[column_name].fillna(df[column_name].mode())),
+         Algorithm.MVI_UNKNOWN: lambda df, column_name:  df.assign(column_name=df[column_name].fillna("Unknown")),
+         Algorithm.MVI_DELETE : lambda df, column_name: df,
+         Algorithm.OH_DELETE : lambda df, column_name: df,
+         Algorithm.OH_MEAN : lambda df, column_name: df,
+         Algorithm.OH_MEDIAN : lambda df, column_name: df,
+         Algorithm.OH_ZERO : lambda df, column_name: df
     }
 
 class DatasetSample():
@@ -31,6 +37,7 @@ class DatasetSample():
     def execute_pipeline(self, pipeline: Pipeline) -> "DatasetSample":
         new_df = self.dataset_with_errors
         for step in pipeline.steps:
+            assert step.algorithm in VALID_ALGORITHMS_BY_COLUMN_AND_ERROR[step.column_name][step.error_class]
             new_df = _ALGORITHMS[step.algorithm](new_df, step.column_name.label)
         return DatasetSample(df=(new_df, self.dataset_ground_truth))
     
