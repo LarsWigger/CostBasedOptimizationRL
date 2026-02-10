@@ -1,5 +1,5 @@
 import pandas as pd
-from Pipeline import Pipeline, Algorithm, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
+from rl_zoo3.environment.Pipeline import Pipeline, Algorithm, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
 from typing import Callable
 from numpy.random import Generator
 

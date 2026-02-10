@@ -1,8 +1,8 @@
 from typing import Optional, TypedDict
 import gymnasium as gym
 from gymnasium.utils.env_checker import check_env
-from Pipeline import ColumnName, ErrorClass, Algorithm, Pipeline, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
-from Dataset import DatasetSample
+from rl_zoo3.environment.Pipeline import ColumnName, ErrorClass, Algorithm, Pipeline, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
+from rl_zoo3.environment.Dataset import DatasetSample
 
 class AlgorithmChange(TypedDict):
     column: int
@@ -102,15 +102,16 @@ class OptimizationEnv(gym.Env):
 
         return observation, reward, terminated, truncated, info
 
-gym.register(
-    id="gymnasium_env/OptimizationEnv-v0",
-    entry_point=OptimizationEnv,
-    max_episode_steps=300,  # Prevent infinite episodes
-)
+if __name__ == "__main__":
+    gym.register(
+        id="gymnasium_env/OptimizationEnv-v0",
+        entry_point=OptimizationEnv,
+        max_episode_steps=300,  # Prevent infinite episodes
+    )
 
-env = gym.make("gymnasium_env/OptimizationEnv-v0")
-try:
-    check_env(env)
-    print("Environment passes all checks!")
-except Exception as e:
-    print(f"Environment has issues: {e}")
+    env = gym.make("gymnasium_env/OptimizationEnv-v0")
+    try:
+        check_env(env)
+        print("Environment passes all checks!")
+    except Exception as e:
+        print(f"Environment has issues: {e}")
