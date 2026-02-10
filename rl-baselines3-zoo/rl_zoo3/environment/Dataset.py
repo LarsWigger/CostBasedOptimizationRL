@@ -2,15 +2,18 @@ import pandas as pd
 from rl_zoo3.environment.Pipeline import Pipeline, Algorithm, VALID_ALGORITHMS_BY_COLUMN_AND_ERROR
 from typing import Callable
 from numpy.random import Generator
+from pathlib import Path
 
-def _load_dataset(path: str):
+def _load_dataset(path: Path):
         df = pd.read_csv(path, index_col=0)
         df["CheeseName"] = df["CheeseName"].astype("string")
         df["CheeseType"] = df["CheeseType"].astype("string")
         return df
 
-dataset_with_errors = _load_dataset("environment/dataset_with_errors.csv")
-dataset_ground_truth = _load_dataset("environment/dataset_ground_truth.csv")
+HERE = Path(__file__).resolve().parent
+
+dataset_with_errors = _load_dataset(HERE / "dataset_with_errors.csv")
+dataset_ground_truth = _load_dataset(HERE / "dataset_ground_truth.csv")
 
 _ALGORITHMS: dict[Algorithm,Callable[[pd.DataFrame, str],pd.DataFrame]] = {
          Algorithm.MVI_ZERO: lambda df, column_name: df.assign(**{column_name: df[column_name].fillna(0)}),

@@ -57,7 +57,7 @@ except ImportError:
     pass
 
 gym.register(
-        id="gymnasium_env/OptimizationEnv-v0",
+        id="OptimizationEnv-v0",
         entry_point=OptimizationEnv,
         max_episode_steps=300,  # Prevent infinite episodes
     )
